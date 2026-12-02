@@ -1,14 +1,6 @@
-import "./App.css";
-import Page from "@/pages/Home"
-function App() {
+import "./App.css"
+import Home from "@/pages/Home"
 
-  return (
-    
-    <main className="container">
-      
-      <Page/>
-    </main>
-  );
+export default function App() {
+  return <Home />
 }
-
-export default App;
