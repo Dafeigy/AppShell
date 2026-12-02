@@ -5,7 +5,7 @@ import { Construction, House, Minus, Moon, MousePointer2, PanelLeft, PanelLeftCl
 import { Button } from "@/components/ui/button"
 import { Empty } from "@/components/ui/empty"
 import { InteractionShowcase } from "@/components/interaction-showcase"
-import { Toaster } from "@/components/ui/sonner"
+import { Toaster } from "@/components/ui/toast"
 
 const appWindow = isTauri() ? getCurrentWindow() : null
 
@@ -102,7 +102,7 @@ export default function Home() {
         </section>
       </main>
     </div>
-    <Toaster theme={darkMode ? "dark" : "light"} position="bottom-right" />
+    <Toaster position="bottom-right" />
     </>
   )
 }
