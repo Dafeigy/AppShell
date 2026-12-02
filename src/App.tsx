@@ -1,10 +1,12 @@
 import "./App.css";
-import { AppSidebar } from "./components/app-sidebar";
+import Page from "@/pages/Home"
 function App() {
 
   return (
+    
     <main className="container">
-      <AppSidebar/>
+      
+      <Page/>
     </main>
   );
 }

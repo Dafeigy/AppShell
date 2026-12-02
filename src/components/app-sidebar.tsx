@@ -50,7 +50,7 @@ const data = {
   ],
   navMain: [
     {
-      title: "Playground",
+      title: "Dashboard",
       url: "#",
       icon: (
         <TerminalSquareIcon
@@ -73,7 +73,7 @@ const data = {
       ],
     },
     {
-      title: "Models",
+      title: "Album",
       url: "#",
       icon: (
         <BotIcon
@@ -95,7 +95,7 @@ const data = {
       ],
     },
     {
-      title: "Documentation",
+      title: "Providers",
       url: "#",
       icon: (
         <BookOpenIcon
@@ -120,55 +120,13 @@ const data = {
         },
       ],
     },
-    {
-      title: "Settings",
-      url: "#",
-      icon: (
-        <Settings2Icon
-        />
-      ),
-      items: [
-        {
-          title: "General",
-          url: "#",
-        },
-        {
-          title: "Team",
-          url: "#",
-        },
-        {
-          title: "Billing",
-          url: "#",
-        },
-        {
-          title: "Limits",
-          url: "#",
-        },
-      ],
-    },
   ],
   projects: [
     {
-      name: "Design Engineering",
+      name: "Settings",
       url: "#",
       icon: (
         <FrameIcon
-        />
-      ),
-    },
-    {
-      name: "Sales & Marketing",
-      url: "#",
-      icon: (
-        <PieChartIcon
-        />
-      ),
-    },
-    {
-      name: "Travel",
-      url: "#",
-      icon: (
-        <MapIcon
         />
       ),
     },
