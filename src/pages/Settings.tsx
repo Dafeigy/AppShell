@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
+import { invoke, isTauri } from "@tauri-apps/api/core"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Activity, Check, ChevronDown, CircleHelp, Cpu, Gauge, Wallet } from "lucide-react"
 import { BounceSidebar, type BounceSidebarItem } from "@/components/ui/bounce-sidebar"
@@ -51,6 +52,10 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
   const [fontSize, setFontSize] = useState(14)
   const [theme, setTheme] = useState(darkMode ? "深色" : "浅色")
   const [accent, setAccent] = useState(colorOptions[0].value)
+  const [windowOpacity, setWindowOpacity] = useState(() => {
+    const saved = Number(localStorage.getItem("appshell-window-opacity"))
+    return Number.isFinite(saved) && saved >= 40 && saved <= 100 ? saved : 100
+  })
   const [dialog, setDialog] = useState<"model" | "usage" | null>(null)
   const [provider, setProvider] = useState("OpenAI 兼容")
   const [modelName, setModelName] = useState("gpt-4.1-mini")
@@ -58,6 +63,15 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
   const [apiKey, setApiKey] = useState("")
   const [savedModel, setSavedModel] = useState("尚未配置")
   const reducedMotion = useReducedMotion()
+
+  useEffect(() => {
+    localStorage.setItem("appshell-window-opacity", String(windowOpacity))
+    if (isTauri()) {
+      void invoke("set_window_opacity", { opacity: windowOpacity }).catch((error) => {
+        console.error("设置窗口透明度失败：", error)
+      })
+    }
+  }, [windowOpacity])
 
   useEffect(() => {
     document.documentElement.style.setProperty("--app-accent", accent)
@@ -83,25 +97,26 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
 
   return (
     <div className="settings-page" style={{ "--settings-accent": accent } as CSSProperties}>
-      <h1 className="settings-page-title">设置</h1>
       <div className="settings-layout">
         <aside className="settings-navigation" aria-label="设置分类">
           <BounceSidebar items={navItems} value={activeNav} onChange={navigateToGroup} dotColor={accent} aria-label="设置导航" />
         </aside>
-        <Separator orientation="vertical" className="settings-separator settings-separator-vertical" />
+        <div className="settings-separator-spacer" aria-hidden="true" />
         <Separator orientation="horizontal" className="settings-separator settings-separator-horizontal" />
 
         <section className="settings-content" aria-label={`${navItems[activeNav].label}设置`}>
+          <h1 className="settings-page-title">{navItems[activeNav].label}</h1>
           <AnimatePresence mode="wait" initial={false}>
-            <motion.section
-              key={activeNav}
-              className="settings-section"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
-            >
+              <motion.section
+                key={activeNav}
+                className="settings-section"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+              >
               {activeNav === 0 && <>
+                <div className="settings-card">
                 <div className="settings-rows">
                   <SettingRow title="字体" description="设置应用界面中使用的字体。">
                     <SelectSetting label={font} value={font} options={["Geist", "系统默认", "Arial"]} onChange={setFont} ariaLabel="字体" />
@@ -113,28 +128,45 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
                     <div className="font-size-control"><span className="font-size-small">A</span><input aria-label="字号" type="range" min="12" max="20" step="1" value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))} style={{ "--range-progress": `${((fontSize - 12) / 8) * 100}%` } as CSSProperties} /><span className="font-size-large">A</span><output>{fontSize}</output></div>
                   </SettingRow>
                 </div>
+                </div>
               </>}
 
               {activeNav === 1 && <>
-                <div className="settings-rows">
+                <div className="settings-card">
+                  <div className="settings-rows">
                   <SettingRow title="主题" description="选择应用的明暗外观。">
                     <SelectSetting label={theme} value={theme} options={["浅色", "深色"]} onChange={updateTheme} ariaLabel="主题" />
-                  </SettingRow>
-                  <SettingRow title="背景色" description="自定义应用界面的背景颜色。">
-                    <div className="settings-color-placeholder" aria-hidden="true"><span className="settings-color-swatch" style={{ "--preview-color": "#F7F6F2" } as CSSProperties} /><code>#F7F6F2</code><ChevronDown size={14} /></div>
-                  </SettingRow>
-                  <SettingRow title="前景色" description="自定义应用界面的文字与图标颜色。">
-                    <div className="settings-color-placeholder" aria-hidden="true"><span className="settings-color-swatch" style={{ "--preview-color": "#343A46" } as CSSProperties} /><code>#343A46</code><ChevronDown size={14} /></div>
                   </SettingRow>
                   <SettingRow title="主题色" description="为导航状态与交互反馈选择一种强调色。">
                     <div className="accent-options" role="radiogroup" aria-label="主题色">
                       {colorOptions.map((option) => <button type="button" key={option.value} className="accent-swatch" style={{ "--swatch": option.value } as CSSProperties} aria-label={option.name} aria-checked={accent === option.value} role="radio" title={option.name} onClick={() => setAccent(option.value)}>{accent === option.value && <Check size={14} />}</button>)}
                     </div>
                   </SettingRow>
+                  </div>
+                </div>
+                <div className="settings-card settings-advanced-card">
+                  <div className="settings-card-heading">
+                    <h2>高级设置</h2>
+                    <p>调整窗口显示效果与界面颜色。</p>
+                  </div>
+                  <div className="settings-rows">
+                    <SettingRow title="背景色" description="自定义应用界面的背景颜色。">
+                      <div className="settings-color-placeholder" aria-hidden="true"><span className="settings-color-swatch" style={{ "--preview-color": "#F7F6F2" } as CSSProperties} /><code>#F7F6F2</code><ChevronDown size={14} /></div>
+                    </SettingRow>
+                    <SettingRow title="前景色" description="自定义应用界面的文字与图标颜色。">
+                      <div className="settings-color-placeholder" aria-hidden="true"><span className="settings-color-swatch" style={{ "--preview-color": "#343A46" } as CSSProperties} /><code>#343A46</code><ChevronDown size={14} /></div>
+                    </SettingRow>
+                    <SettingRow title="窗口不透明度" description={`调节窗口透明程度，当前不透明度为 ${windowOpacity}%。`}>
+                      <div className="font-size-control opacity-control">
+                        <input aria-label="窗口不透明度" type="range" min="40" max="100" step="1" value={windowOpacity} onChange={(event) => setWindowOpacity(Number(event.target.value))} style={{ "--range-progress": `${((windowOpacity - 40) / 60) * 100}%` } as CSSProperties} />
+                      </div>
+                    </SettingRow>
+                  </div>
                 </div>
               </>}
 
               {activeNav === 2 && <>
+                <div className="settings-card">
                 <div className="settings-rows">
                   <SettingRow title="模型配置" description={`当前模型：${savedModel}`}>
                     <Button type="button" variant="outline" className="settings-action-button" onClick={() => setDialog("model")}><Cpu size={15} />配置模型</Button>
@@ -143,9 +175,10 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
                     <Button type="button" variant="outline" className="settings-action-button" onClick={() => setDialog("usage")}><Activity size={15} />查看用量</Button>
                   </SettingRow>
                 </div>
+                </div>
               </>}
-            </motion.section>
-          </AnimatePresence>
+              </motion.section>
+            </AnimatePresence>
         </section>
       </div>
 
