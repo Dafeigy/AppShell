@@ -1,0 +1,172 @@
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
+import { useReducedMotion } from "motion/react"
+import { Activity, Check, ChevronDown, CircleHelp, Cpu, Gauge, Wallet } from "lucide-react"
+import { BounceSidebar, type BounceSidebarItem } from "@/components/ui/bounce-sidebar"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+
+const navItems: BounceSidebarItem[] = [
+  { label: "通用" },
+  { label: "外观" },
+  { label: "其他" },
+]
+
+const colorOptions = [
+  { name: "珊瑚橙", value: "#e87846" },
+  { name: "海盐蓝", value: "#5689d8" },
+  { name: "鼠尾草绿", value: "#5c9c7c" },
+  { name: "莓果紫", value: "#9272c7" },
+  { name: "石墨灰", value: "#596273" },
+]
+
+type SettingsProps = { darkMode: boolean; setDarkMode: (dark: boolean) => void }
+
+function SelectSetting({ label, value, options, onChange, ariaLabel }: { label: string; value: string; options: string[]; onChange: (value: string) => void; ariaLabel: string }) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button type="button" variant="outline" className="settings-select-trigger" aria-label={ariaLabel} />}>{label}<ChevronDown size={14} /></DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="settings-select-menu">
+        <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
+          {options.map((option) => <DropdownMenuRadioItem key={option} value={option}>{option}</DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function SettingRow({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+  return <div className="setting-row"><div className="setting-row-copy"><div className="setting-row-title">{title}</div><p>{description}</p></div><div className="setting-row-control">{children}</div></div>
+}
+
+function FormField({ label, children }: { label: string; children: ReactNode }) {
+  return <label className="settings-form-field"><span>{label}</span>{children}</label>
+}
+
+export function Settings({ darkMode, setDarkMode }: SettingsProps) {
+  const [activeNav, setActiveNav] = useState(0)
+  const [font, setFont] = useState("Geist")
+  const [fontSize, setFontSize] = useState(14)
+  const [theme, setTheme] = useState(darkMode ? "深色" : "浅色")
+  const [accent, setAccent] = useState(colorOptions[0].value)
+  const [dialog, setDialog] = useState<"model" | "usage" | null>(null)
+  const [provider, setProvider] = useState("OpenAI 兼容")
+  const [modelName, setModelName] = useState("gpt-4.1-mini")
+  const [baseUrl, setBaseUrl] = useState("https://api.openai.com/v1")
+  const [apiKey, setApiKey] = useState("")
+  const [savedModel, setSavedModel] = useState("尚未配置")
+  const reducedMotion = useReducedMotion()
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--app-accent", accent)
+    return () => document.documentElement.style.setProperty("--app-accent", colorOptions[0].value)
+  }, [accent])
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--font-sans", font === "Geist" ? "'Geist Variable', sans-serif" : font === "Arial" ? "Arial, sans-serif" : "system-ui, sans-serif")
+    return () => document.documentElement.style.setProperty("--font-sans", "'Geist Variable', sans-serif")
+  }, [font])
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--app-font-scale", String(fontSize / 14))
+    return () => document.documentElement.style.setProperty("--app-font-scale", "1")
+  }, [fontSize])
+
+  const updateTheme = (next: string) => {
+    setTheme(next)
+    setDarkMode(next === "深色")
+  }
+
+  const navigateToGroup = (index: number) => {
+    setActiveNav(index)
+    document.getElementById(`settings-group-${index}`)?.scrollIntoView({
+      behavior: reducedMotion ? "instant" : "smooth",
+      block: "start",
+    })
+  }
+
+  return (
+    <div className="settings-page" style={{ "--settings-accent": accent } as CSSProperties}>
+      <div className="settings-layout">
+        <aside className="settings-navigation" aria-label="设置分类">
+          <BounceSidebar items={navItems} value={activeNav} onChange={navigateToGroup} dotColor={accent} aria-label="设置导航" />
+        </aside>
+
+        <section className="settings-content">
+              <div className="settings-group" id="settings-group-0">
+                <h2 className="settings-group-label">通用</h2>
+                <div className="settings-rows">
+                  <SettingRow title="字体" description="设置应用界面中使用的字体。">
+                    <SelectSetting label={font} value={font} options={["Geist", "系统默认", "Arial"]} onChange={setFont} ariaLabel="字体" />
+                  </SettingRow>
+                  <SettingRow title="语言" description="选择应用界面显示语言。">
+                    <div className="settings-static-select" aria-hidden="true"><span>简体中文</span><ChevronDown size={14} /></div>
+                  </SettingRow>
+                  <SettingRow title="字号" description={`调整界面文字大小，当前为 ${fontSize}px。`}>
+                    <div className="font-size-control"><span className="font-size-small">A</span><input aria-label="字号" type="range" min="12" max="20" step="1" value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))} style={{ "--range-progress": `${((fontSize - 12) / 8) * 100}%` } as CSSProperties} /><span className="font-size-large">A</span><output>{fontSize}</output></div>
+                  </SettingRow>
+                </div>
+              </div>
+
+              <div className="settings-group" id="settings-group-1">
+                <h2 className="settings-group-label">外观</h2>
+                <div className="settings-rows">
+                  <SettingRow title="主题" description="选择应用的明暗外观。">
+                    <SelectSetting label={theme} value={theme} options={["浅色", "深色"]} onChange={updateTheme} ariaLabel="主题" />
+                  </SettingRow>
+                  <SettingRow title="背景色" description="自定义应用界面的背景颜色。">
+                    <div className="settings-color-placeholder" aria-hidden="true"><span className="settings-color-swatch" style={{ "--preview-color": "#F7F6F2" } as CSSProperties} /><code>#F7F6F2</code><ChevronDown size={14} /></div>
+                  </SettingRow>
+                  <SettingRow title="前景色" description="自定义应用界面的文字与图标颜色。">
+                    <div className="settings-color-placeholder" aria-hidden="true"><span className="settings-color-swatch" style={{ "--preview-color": "#343A46" } as CSSProperties} /><code>#343A46</code><ChevronDown size={14} /></div>
+                  </SettingRow>
+                  <SettingRow title="主题色" description="为导航状态与交互反馈选择一种强调色。">
+                    <div className="accent-options" role="radiogroup" aria-label="主题色">
+                      {colorOptions.map((option) => <button type="button" key={option.value} className="accent-swatch" style={{ "--swatch": option.value } as CSSProperties} aria-label={option.name} aria-checked={accent === option.value} role="radio" title={option.name} onClick={() => setAccent(option.value)}>{accent === option.value && <Check size={14} />}</button>)}
+                    </div>
+                  </SettingRow>
+                </div>
+              </div>
+
+              <div className="settings-group" id="settings-group-2">
+                <h2 className="settings-group-label">其他</h2>
+                <div className="settings-rows">
+                  <SettingRow title="模型配置" description={`当前模型：${savedModel}`}>
+                    <Button type="button" variant="outline" className="settings-action-button" onClick={() => setDialog("model")}><Cpu size={15} />配置模型</Button>
+                  </SettingRow>
+                  <SettingRow title="用量管理" description="查看请求用量、令牌消耗与账户状态。">
+                    <Button type="button" variant="outline" className="settings-action-button" onClick={() => setDialog("usage")}><Activity size={15} />查看用量</Button>
+                  </SettingRow>
+                </div>
+              </div>
+        </section>
+      </div>
+
+      <Dialog open={dialog === "model"} onOpenChange={(open) => { if (!open) setDialog(null) }}>
+        <DialogContent className="settings-dialog">
+          <DialogHeader><DialogTitle>模型配置</DialogTitle><DialogDescription>填写服务商与连接信息。配置仅保存在当前界面中。</DialogDescription></DialogHeader>
+          <div className="settings-form">
+            <FormField label="服务商"><SelectSetting label={provider} value={provider} options={["OpenAI 兼容", "OpenAI", "自定义服务"]} onChange={setProvider} ariaLabel="服务商" /></FormField>
+            <FormField label="模型名称"><Input value={modelName} onChange={(event) => setModelName(event.target.value)} placeholder="例如 gpt-4.1-mini" /></FormField>
+            <FormField label="API 地址"><Input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" /></FormField>
+            <FormField label="API Key"><Input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="输入 API Key" autoComplete="new-password" /></FormField>
+          </div>
+          <DialogFooter><Button type="button" variant="outline" onClick={() => setDialog(null)}>取消</Button><Button type="button" onClick={() => { setSavedModel(modelName.trim() || "尚未配置"); setDialog(null) }}>保存配置</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={dialog === "usage"} onOpenChange={(open) => { if (!open) setDialog(null) }}>
+        <DialogContent className="settings-dialog usage-dialog">
+          <DialogHeader><DialogTitle>用量管理</DialogTitle><DialogDescription>用量统计会在模型服务接入后显示。</DialogDescription></DialogHeader>
+          <div className="usage-summary">
+            <div className="usage-summary-icon"><Gauge size={19} /></div>
+            <div><strong>统计暂不可用</strong><p>当前版本尚未连接用量数据源，因此不会展示估算数据。</p></div>
+          </div>
+          <div className="usage-detail-list"><div><Wallet size={15} /><span>账户状态</span><strong>待连接</strong></div><div><Activity size={15} /><span>本月用量</span><strong>—</strong></div><div><CircleHelp size={15} /><span>统计周期</span><strong>—</strong></div></div>
+          <DialogFooter><Button type="button" onClick={() => setDialog(null)}>完成</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

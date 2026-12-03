@@ -3,10 +3,11 @@ import { isTauri } from "@tauri-apps/api/core"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { MorphIcon } from "morphicons/react"
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react"
-import { Construction, House, Minus, Moon, MousePointer2, PanelLeft, Settings2, Sparkles, Sun, X } from "lucide-react"
+import { Construction, House, Minus, MousePointer2, PanelLeft, Settings2, Sparkles, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Empty } from "@/components/ui/empty"
 import { InteractionShowcase } from "@/components/interaction-showcase"
+import { Settings } from "@/pages/Settings"
 import { Toaster } from "@/components/ui/toast"
 import { panelLeftCloseIcon, panelLeftOpenIcon, squareIcon, squaresSubtractIcon } from "@/lib/morph-icons"
 
@@ -115,19 +116,13 @@ export default function Home() {
               exit={{ opacity: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
             >
-              {activePage === "交互" ? <InteractionShowcase /> : <>
+              {activePage === "交互" ? <InteractionShowcase /> : activePage === "设置" ? <Settings darkMode={darkMode} setDarkMode={setDarkMode} /> : <>
                 <div className="empty-content">
                   <Empty
                     title={activePage === "首页" ? "从这里开始" : activePage}
                     description={activePage === "首页" ? "在这里构建你的桌面应用内容。" : `${activePage}页面暂未添加内容。`}
                   />
                 </div>
-                {activePage === "设置" && (
-                  <div className="theme-button-group" role="group" aria-label="主题模式">
-                    <Button type="button" variant="ghost" className={!darkMode ? "theme-option theme-option-active" : "theme-option"} aria-pressed={!darkMode} onClick={() => setDarkMode(false)}><Sun size={16} />亮色</Button>
-                    <Button type="button" variant="ghost" className={darkMode ? "theme-option theme-option-active" : "theme-option"} aria-pressed={darkMode} onClick={() => setDarkMode(true)}><Moon size={16} />暗色</Button>
-                  </div>
-                )}
               </>}
             </motion.div>
           </AnimatePresence>
