@@ -83,6 +83,7 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
 
   return (
     <div className="settings-page" style={{ "--settings-accent": accent } as CSSProperties}>
+      <h1 className="settings-page-title">设置</h1>
       <div className="settings-layout">
         <aside className="settings-navigation" aria-label="设置分类">
           <BounceSidebar items={navItems} value={activeNav} onChange={navigateToGroup} dotColor={accent} aria-label="设置导航" />

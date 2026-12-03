@@ -3,11 +3,13 @@ import { isTauri } from "@tauri-apps/api/core"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { MorphIcon } from "morphicons/react"
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react"
-import { Construction, House, Minus, MousePointer2, PanelLeft, Settings2, Sparkles, X } from "lucide-react"
+import { House, Image as ImageIcon, Minus, MousePointer2, PanelLeft, Settings2, Sparkles, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Empty } from "@/components/ui/empty"
 import { InteractionShowcase } from "@/components/interaction-showcase"
 import { Settings } from "@/pages/Settings"
+import { AIkit } from "@/pages/AIkit"
+import { Images } from "@/pages/Images"
 import { Toaster } from "@/components/ui/toast"
 import { panelLeftCloseIcon, panelLeftOpenIcon, squareIcon, squaresSubtractIcon } from "@/lib/morph-icons"
 
@@ -16,7 +18,7 @@ const iconSpring = { stiffness: 625, damping: 50 }
 
 const navigationGroups = [
   { label: "工作区", items: [{ label: "首页", icon: House }, { label: "交互", icon: MousePointer2 }] },
-  { label: "其他", items: [{ label: "设置", icon: Settings2 }, { label: "待开发", icon: Construction }, { label: "AIkit", icon: Sparkles }] },
+  { label: "其他", items: [{ label: "设置", icon: Settings2 }, { label: "图像", icon: ImageIcon }, { label: "AIkit", icon: Sparkles }] },
 ] as const
 
 type Page = (typeof navigationGroups)[number]["items"][number]["label"]
@@ -116,7 +118,7 @@ export default function Home() {
               exit={{ opacity: 0 }}
               transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
             >
-              {activePage === "交互" ? <InteractionShowcase /> : activePage === "设置" ? <Settings darkMode={darkMode} setDarkMode={setDarkMode} /> : <>
+              {activePage === "交互" ? <InteractionShowcase /> : activePage === "设置" ? <Settings darkMode={darkMode} setDarkMode={setDarkMode} /> : activePage === "图像" ? <Images /> : activePage === "AIkit" ? <AIkit /> : <>
                 <div className="empty-content">
                   <Empty
                     title={activePage === "首页" ? "从这里开始" : activePage}
