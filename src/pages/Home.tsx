@@ -3,7 +3,7 @@ import { isTauri } from "@tauri-apps/api/core"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { MorphIcon } from "morphicons/react"
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react"
-import { Construction, House, Minus, Moon, MousePointer2, PanelLeft, Settings2, Sun, X } from "lucide-react"
+import { Construction, House, Minus, Moon, MousePointer2, PanelLeft, Settings2, Sparkles, Sun, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Empty } from "@/components/ui/empty"
 import { InteractionShowcase } from "@/components/interaction-showcase"
@@ -15,7 +15,7 @@ const iconSpring = { stiffness: 625, damping: 50 }
 
 const navigationGroups = [
   { label: "工作区", items: [{ label: "首页", icon: House }, { label: "交互", icon: MousePointer2 }] },
-  { label: "其他", items: [{ label: "设置", icon: Settings2 }, { label: "待开发", icon: Construction }] },
+  { label: "其他", items: [{ label: "设置", icon: Settings2 }, { label: "待开发", icon: Construction }, { label: "AIkit", icon: Sparkles }] },
 ] as const
 
 type Page = (typeof navigationGroups)[number]["items"][number]["label"]
@@ -75,14 +75,15 @@ export default function Home() {
         <nav className="sidebar-nav" aria-label="主导航">
           <LayoutGroup id="sidebar-navigation">
             {navigationGroups.map((group) => (
-              <div className="sidebar-group" key={group.label}>
-                <div className="sidebar-heading">{group.label}</div>
+              <div className="sidebar-group" key={group.label} role="group" aria-label={group.label}>
+                {group.label !== "工作区" && <div className="sidebar-heading">{group.label}</div>}
                 {group.items.map(({ label, icon: Icon }) => (
                   <button type="button" key={label} className={`sidebar-item${activePage === label ? " sidebar-item-active" : ""}`} aria-current={activePage === label ? "page" : undefined} title={label} onClick={() => setActivePage(label)}>
                     <AnimatePresence initial={false}>
                       {activePage === label && (
                         <motion.div
                           layoutId={`sidebar-focus-${group.label}`}
+                          layoutDependency={activePage}
                           className="sidebar-focus"
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
@@ -104,9 +105,6 @@ export default function Home() {
       </aside>
 
       <main className="workspace">
-        <div className="workspace-toolbar">
-          <span className="page-title">{activePage}</span>
-        </div>
         <section className="workspace-content" aria-label={`${activePage}内容`}>
           <AnimatePresence initial={false}>
             <motion.div
