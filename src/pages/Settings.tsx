@@ -1,9 +1,10 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
-import { useReducedMotion } from "motion/react"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Activity, Check, ChevronDown, CircleHelp, Cpu, Gauge, Wallet } from "lucide-react"
 import { BounceSidebar, type BounceSidebarItem } from "@/components/ui/bounce-sidebar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
@@ -78,13 +79,7 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
     setDarkMode(next === "深色")
   }
 
-  const navigateToGroup = (index: number) => {
-    setActiveNav(index)
-    document.getElementById(`settings-group-${index}`)?.scrollIntoView({
-      behavior: reducedMotion ? "instant" : "smooth",
-      block: "start",
-    })
-  }
+  const navigateToGroup = (index: number) => setActiveNav(index)
 
   return (
     <div className="settings-page" style={{ "--settings-accent": accent } as CSSProperties}>
@@ -92,10 +87,20 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
         <aside className="settings-navigation" aria-label="设置分类">
           <BounceSidebar items={navItems} value={activeNav} onChange={navigateToGroup} dotColor={accent} aria-label="设置导航" />
         </aside>
+        <Separator orientation="vertical" className="settings-separator settings-separator-vertical" />
+        <Separator orientation="horizontal" className="settings-separator settings-separator-horizontal" />
 
-        <section className="settings-content">
-              <div className="settings-group" id="settings-group-0">
-                <h2 className="settings-group-label">通用</h2>
+        <section className="settings-content" aria-label={`${navItems[activeNav].label}设置`}>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.section
+              key={activeNav}
+              className="settings-section"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {activeNav === 0 && <>
                 <div className="settings-rows">
                   <SettingRow title="字体" description="设置应用界面中使用的字体。">
                     <SelectSetting label={font} value={font} options={["Geist", "系统默认", "Arial"]} onChange={setFont} ariaLabel="字体" />
@@ -107,10 +112,9 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
                     <div className="font-size-control"><span className="font-size-small">A</span><input aria-label="字号" type="range" min="12" max="20" step="1" value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))} style={{ "--range-progress": `${((fontSize - 12) / 8) * 100}%` } as CSSProperties} /><span className="font-size-large">A</span><output>{fontSize}</output></div>
                   </SettingRow>
                 </div>
-              </div>
+              </>}
 
-              <div className="settings-group" id="settings-group-1">
-                <h2 className="settings-group-label">外观</h2>
+              {activeNav === 1 && <>
                 <div className="settings-rows">
                   <SettingRow title="主题" description="选择应用的明暗外观。">
                     <SelectSetting label={theme} value={theme} options={["浅色", "深色"]} onChange={updateTheme} ariaLabel="主题" />
@@ -127,10 +131,9 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
                     </div>
                   </SettingRow>
                 </div>
-              </div>
+              </>}
 
-              <div className="settings-group" id="settings-group-2">
-                <h2 className="settings-group-label">其他</h2>
+              {activeNav === 2 && <>
                 <div className="settings-rows">
                   <SettingRow title="模型配置" description={`当前模型：${savedModel}`}>
                     <Button type="button" variant="outline" className="settings-action-button" onClick={() => setDialog("model")}><Cpu size={15} />配置模型</Button>
@@ -139,7 +142,9 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
                     <Button type="button" variant="outline" className="settings-action-button" onClick={() => setDialog("usage")}><Activity size={15} />查看用量</Button>
                   </SettingRow>
                 </div>
-              </div>
+              </>}
+            </motion.section>
+          </AnimatePresence>
         </section>
       </div>
 
