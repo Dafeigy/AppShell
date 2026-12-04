@@ -124,8 +124,8 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
                   <SettingRow title="语言" description="选择应用界面显示语言。">
                     <div className="settings-static-select" aria-hidden="true"><span>简体中文</span><ChevronDown size={14} /></div>
                   </SettingRow>
-                  <SettingRow title="字号" description={`调整界面文字大小，当前为 ${fontSize}px。`}>
-                    <div className="font-size-control"><span className="font-size-small">A</span><input aria-label="字号" type="range" min="12" max="20" step="1" value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))} style={{ "--range-progress": `${((fontSize - 12) / 8) * 100}%` } as CSSProperties} /><span className="font-size-large">A</span><output>{fontSize}</output></div>
+                  <SettingRow title="字号" description="调整界面文字大小。">
+                    <div className="font-size-control font-scale-control"><span className="font-size-small">A</span><input aria-label="字号" type="range" min="12" max="20" step="1" value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))} style={{ "--range-progress": `${((fontSize - 12) / 8) * 100}%` } as CSSProperties} /><span className="font-size-large">A</span></div>
                   </SettingRow>
                 </div>
                 </div>

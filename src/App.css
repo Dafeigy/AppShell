@@ -467,10 +467,10 @@ html.dark [data-sonner-toaster][data-sonner-theme="dark"] [data-sonner-toast] [d
 .settings-color-swatch { width: 22px; height: 22px; border: 1px solid #0000001a; border-radius: 6px; background: var(--preview-color); }
 .font-size-control { display: flex; align-items: center; gap: 9px; width: 205px; color: #818791; }
 .font-size-control input { width: 130px; height: 4px; appearance: none; border-radius: 999px; background: linear-gradient(to right, var(--settings-accent) var(--range-progress), #e8e6e3 var(--range-progress)); cursor: pointer; }
+.font-scale-control input { flex: 1; min-width: 0; width: auto; }
 .font-size-control input::-webkit-slider-thumb { width: 14px; height: 14px; appearance: none; border: 2px solid #fff; border-radius: 999px; background: var(--settings-accent); box-shadow: 0 1px 4px #0002; }
 .font-size-small { font-size: 11px; }
 .font-size-large { font-size: 17px; }
-.font-size-control output { width: 20px; color: #737985; font-size: 11px; text-align: right; }
 .opacity-control { width: 150px; }
 .opacity-control input { width: 100%; min-width: 0; }
 .accent-options { display: flex; align-items: center; gap: 10px; }
@@ -509,7 +509,6 @@ html.dark [data-sonner-toaster][data-sonner-theme="dark"] [data-sonner-toast] [d
 .dark-theme .settings-select-trigger, .dark-theme .settings-action-button { color: #c5c8cf; }
 .dark-theme .settings-static-select, .dark-theme .settings-color-placeholder { border-color: #41444c; background: #292b32; color: #c5c8cf; }
 .dark-theme .settings-color-placeholder code { color: #c5c8cf; }
-.dark-theme .font-size-control output { color: #b0b4bd; }
 .dark-theme .accent-swatch { border-color: #26282f; }
 .dark-theme .settings-form-field { color: #c0c3ca; }
 .dark-theme .usage-summary { background: #303239; }
