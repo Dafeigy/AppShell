@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
-import { ArrowUpRight, AudioLines, Bot, Code2, Lightbulb, RotateCcw, Sparkles, WandSparkles } from "lucide-react"
+import { ArrowUpRight, AudioLines, Code2, Lightbulb, RotateCcw, Sparkles, WandSparkles } from "lucide-react"
 import { AiStatus } from "@/components/ui/ai-status"
 import { ModelPicker, type PickerModel } from "@/components/ui/model-picker"
-import { PromptBox } from "@/components/ui/prompt-box"
-import { StreamingResponse } from "@/components/ui/streaming-response"
+import { PromptBox, type PromptEffort } from "@/components/ui/prompt-box"
+import { StreamingResponse, type StreamingResponseStatus } from "@/components/ui/streaming-response"
+import { mockReplyFor, type ReplyMode } from "@/lib/aikit-mock"
 
 const models: PickerModel[] = [
   { id: "gpt-4.1", name: "GPT-4.1", provider: "OpenAI", description: "擅长复杂任务", speed: 4, intelligence: 5, icon: <span className="ai-model-glyph ai-model-openai">✳</span> },
@@ -18,95 +19,119 @@ const suggestions = [
   { icon: WandSparkles, label: "润色这段文字", prompt: "帮我写一段简洁、自然的产品发布介绍。" },
 ]
 
-const responseFor = (question: string) => {
-  if (question.includes("useEffect") || question.includes("代码")) return `可以把 **useEffect** 理解成 React 组件和外部系统之间的同步工具。组件完成渲染后，React 会运行 effect；当依赖项变化时，会先执行上一次返回的清理函数，再运行新一轮 effect。理解这个先后顺序，是避免重复订阅和旧请求覆盖新结果的关键。\n\n### 常见用法\n\n- **依赖数组为空**：组件挂载后运行一次，卸载时执行清理函数。\n- **依赖数组有值**：依赖中的任意值变化后重新运行，适合同步订阅或请求。\n- **返回清理函数**：取消事件监听、计时器、订阅，或让过期请求失效。\n\n### 一个简单例子\n\n\`\`\`tsx\nuseEffect(() => {\n  const onResize = () => setWidth(window.innerWidth)\n  window.addEventListener("resize", onResize)\n  return () => window.removeEventListener("resize", onResize)\n}, [])\n\`\`\`\n\n这里的清理函数保证组件离开页面后不会继续监听窗口变化。开发模式下，React 可能会额外执行一次 setup 和 cleanup 来帮助发现副作用问题，因此清理逻辑应该和 setup 一一对应。\n\n如果逻辑只是在计算新状态，通常直接在渲染中计算即可，不需要额外的 effect；如果是响应用户点击，则优先放在事件处理函数里。这样可以减少不必要的渲染，也让数据流更容易追踪。`
-  if (question.includes("润色") || question.includes("发布")) return `为每个好想法，找到更简单的实现方式。\n\n我们很高兴推出全新的体验：从灵感整理到行动计划，让每一步都更清晰、更容易开始。无论你正在记录一个突然冒出的点子，还是准备推进一项重要计划，都可以在这里把零散思路整理成看得见的下一步。\n\n打开应用，写下你现在最想解决的问题。AI 助手会陪你梳理重点、补全计划，并把复杂任务拆成更容易完成的小步骤。少一点反复切换，多一点清楚的进展。\n\n现在就试试看，把你的下一个想法变成真实进展。\n\n这版文字保持了轻快、明确的语气，适合放在产品发布页或应用内公告。如果希望更突出效率、协作或隐私保护，我也可以根据受众和品牌风格再提供几个方向。`
-  return `当然可以。把一个新想法变成可执行计划，可以先从「目标、用户、验证」三个方向逐步收敛。重点不是一开始就把所有细节想清楚，而是先找到最值得验证的部分，用一个小行动换回真实信息。\n\n### 一个轻量的梳理框架\n\n1. **描述目标**：用一句话说明你想解决什么问题，以及希望带来什么改变。尽量写结果，而不是先写功能清单。\n2. **明确用户**：列出最需要这个方案的人群，补充他们目前是怎么应对的，以及现有做法哪里不够顺手。\n3. **提出假设**：写下你认为成立、但还需要验证的关键判断，例如用户是否经常遇到这个问题、是否愿意尝试新方案。\n4. **设计最小验证**：选择一件一周内能完成的小实验，收集真实反馈。可以先访谈几位目标用户、制作一张简单原型，或手动完成一次服务流程。\n5. **约定判断标准**：提前决定什么结果代表值得继续，什么结果说明需要调整方向，避免只挑支持原想法的信息。\n\n### 接下来可以这样开始\n\n先写下「我想帮助谁，在什么情况下，更轻松地完成什么事」。然后找出这句话里最不确定的一处，把它改写成一个可以通过观察或交流回答的问题。\n\n你可以先告诉我这个想法是什么、目前最担心哪一点，我会和你一起把它拆成清晰的验证步骤、负责人和时间安排。`
+const replyModes = [
+  { id: "auto", label: "自动" },
+  { id: "thinking", label: "思考", color: "#C45D31" },
+  { id: "writing", label: "写作" },
+] as const satisfies readonly (PromptEffort & { id: ReplyMode })[]
+
+const promptEfforts: Record<ReplyMode, PromptEffort[]> = {
+  auto: [replyModes[0], replyModes[1]],
+  thinking: [replyModes[1]],
+  writing: [replyModes[2]],
 }
 
-type Phase = "idle" | "researching" | "writing" | "responding" | "done"
-type Turn = { id: number; prompt: string; reply: string; model: string }
+type Preparation = "thinking" | "analyzing" | "writing"
+type Phase = Preparation | StreamingResponseStatus
+type Turn = { id: number; prompt: string; reply: string; model: string; mode: Exclude<ReplyMode, "auto">; phase: Phase }
+
+const preparation: Record<Preparation, { label: string; detail: string; next: Phase; duration: number }> = {
+  thinking: { label: "思考中", detail: "梳理问题", next: "analyzing", duration: 850 },
+  analyzing: { label: "分析中", detail: "整理要点和示例", next: "writing", duration: 750 },
+  writing: { label: "写作中", detail: "组织回复", next: "streaming", duration: 850 },
+}
+
+const isPreparing = (phase: Phase | undefined): phase is Preparation =>
+  phase === "thinking" || phase === "analyzing" || phase === "writing"
+
+const isGenerating = (phase: Phase | undefined) => isPreparing(phase) || phase === "streaming"
 
 export function AIkit() {
   const [draft, setDraft] = useState("")
   const [turns, setTurns] = useState<Turn[]>([])
   const [model, setModel] = useState("gpt-4.1")
-  const [phase, setPhase] = useState<Phase>("idle")
-  const [request, setRequest] = useState(0)
-  const [startedAt, setStartedAt] = useState(0)
-  const [elapsed, setElapsed] = useState(0)
+  const [mode, setMode] = useState<ReplyMode>("auto")
+  const modeGroup = useId()
+  const nextId = useRef(0)
   const conversationRef = useRef<HTMLDivElement>(null)
-  const followingRef = useRef(true)
-  const lastScrollTopRef = useRef(0)
+  const conversationContentRef = useRef<HTMLDivElement>(null)
+  const followLatest = useRef(true)
+  const activeTurn = turns[turns.length - 1]
+  const activeId = activeTurn?.id
+  const activePhase = activeTurn?.phase
+  const generating = isGenerating(activePhase)
 
-  // Observe rendered height: StreamingResponse reveals text without updating this page.
-  const observeConversation = useCallback((content: HTMLDivElement | null) => {
+  useEffect(() => {
     const viewport = conversationRef.current
-    if (!content || !viewport) return
+    const content = conversationContentRef.current
+    if (!viewport || !content) return
 
-    const followLatest = () => {
-      if (!followingRef.current) return
-      viewport.scrollTop = viewport.scrollHeight
-      lastScrollTopRef.current = viewport.scrollTop
+    let lastScrollTop = viewport.scrollTop
+    const updateFollow = () => {
+      const scrollTop = viewport.scrollTop
+      if (scrollTop === lastScrollTop) return
+      lastScrollTop = scrollTop
+      // Resume following when the reader scrolls back near the latest message.
+      followLatest.current = viewport.scrollHeight - viewport.clientHeight - scrollTop <= 24
     }
-    const observer = new ResizeObserver(followLatest)
-    observer.observe(content)
+
+    const observer = new ResizeObserver(() => {
+      updateFollow()
+      if (!followLatest.current) return
+      viewport.scrollTop = viewport.scrollHeight
+      // Ignore the scroll event queued by this automatic adjustment.
+      lastScrollTop = viewport.scrollTop
+    })
+
+    viewport.addEventListener("scroll", updateFollow, { passive: true })
     observer.observe(viewport)
-    followLatest()
-    return () => observer.disconnect()
+    observer.observe(content)
+    return () => {
+      viewport.removeEventListener("scroll", updateFollow)
+      observer.disconnect()
+    }
   }, [])
 
-  const handleConversationScroll = () => {
-    const viewport = conversationRef.current
-    if (!viewport) return
-    const { scrollTop, scrollHeight, clientHeight } = viewport
-    // Even a small upward scroll pauses following; scrolling back near the end resumes it.
-    if (scrollTop < lastScrollTopRef.current) {
-      followingRef.current = false
-    } else if (scrollHeight - clientHeight - scrollTop <= 24) {
-      followingRef.current = true
-    }
-    lastScrollTopRef.current = scrollTop
-  }
-
   useEffect(() => {
-    if (phase !== "researching" && phase !== "writing" && phase !== "responding") return
-    const next: Phase = phase === "researching" ? "writing" : phase === "writing" ? "responding" : "done"
-    const responseLength = turns[turns.length - 1]?.reply.trim().split(/\s+/).length ?? 0
-    const responseDuration = Math.min(18000, Math.max(6500, responseLength * 220))
-    const timer = window.setTimeout(() => setPhase(next), phase === "responding" ? responseDuration : 750)
+    if (!isPreparing(activePhase)) return
+    const { next, duration } = preparation[activePhase]
+    const timer = window.setTimeout(() => {
+      setTurns((current) => current.map((turn) =>
+        turn.id === activeId && turn.phase === activePhase ? { ...turn, phase: next } : turn,
+      ))
+    }, duration)
     return () => window.clearTimeout(timer)
-  }, [phase, request, turns])
+  }, [activeId, activePhase])
 
-  useEffect(() => {
-    if (phase !== "researching" && phase !== "writing" && phase !== "responding") return
-    const interval = window.setInterval(() => setElapsed(Math.floor((Date.now() - startedAt) / 1000)), 250)
-    return () => window.clearInterval(interval)
-  }, [phase, startedAt])
+  const submit = (value: string, selectedMode = mode) => {
+    const prompt = value.trim()
+    if (!prompt || generating) return
+    const mock = mockReplyFor(prompt, selectedMode)
+    const turn: Turn = { id: ++nextId.current, prompt, model, ...mock, phase: mock.mode }
 
-  const submit = (value: string) => {
-    if (!value.trim() || phase === "researching" || phase === "writing" || phase === "responding") return
-    followingRef.current = true
-    const nextRequest = request + 1
-    setTurns((current) => [...current, { id: nextRequest, prompt: value.trim(), reply: responseFor(value), model }])
-    setStartedAt(Date.now())
-    setElapsed(0)
-    setRequest(nextRequest)
-    setPhase("researching")
+    followLatest.current = true
+    setTurns((current) => isGenerating(current[current.length - 1]?.phase) ? current : [...current, turn])
   }
 
-  const stop = () => setPhase("done")
+  const finish = (id: number) => {
+    setTurns((current) => current.map((turn) =>
+      turn.id === id && turn.phase === "streaming" ? { ...turn, phase: "done" } : turn,
+    ))
+  }
+
+  const stop = () => {
+    setTurns((current) => current.map((turn) => {
+      if (turn.id !== activeId || !isGenerating(turn.phase)) return turn
+      return { ...turn, phase: "stopped", reply: isPreparing(turn.phase) ? "" : turn.reply }
+    }))
+  }
 
   const reset = () => {
-    followingRef.current = true
-    lastScrollTopRef.current = 0
+    followLatest.current = true
     setDraft("")
     setTurns([])
     setModel(models[0].id)
-    setPhase("idle")
-    setRequest(0)
-    setStartedAt(0)
-    setElapsed(0)
+    setMode("auto")
   }
 
   return (
@@ -123,55 +148,93 @@ export function AIkit() {
           </button>
         </header>
 
-        <div ref={conversationRef} className="aikit-conversation" onScroll={handleConversationScroll}>
-          <AnimatePresence mode="wait">
-            {turns.length === 0 ? (
-              <motion.div key="welcome" className="aikit-welcome" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>
-                <div className="aikit-orb"><AudioLines size={24} strokeWidth={1.5} /></div>
-                <h2>今天想一起做点什么？</h2>
-                <p>试试这些问题，或直接输入你的想法。</p>
-                <div className="aikit-suggestions" aria-label="推荐问题">
-                  {suggestions.map(({ icon: Icon, label, prompt: suggestion }) => (
-                    <button key={label} type="button" className="aikit-suggestion" onClick={() => submit(suggestion)}>
-                      <Icon size={15} strokeWidth={1.8} /><span>{label}</span><ArrowUpRight size={13} className="aikit-suggestion-arrow" />
-                    </button>
-                  ))}
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div ref={observeConversation} key="conversation" className="aikit-turn-list" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-                {turns.map((turn, index) => {
-                  const isLatest = index === turns.length - 1
-                  const turnPhase = isLatest ? phase : "done"
-                  return (
-                    <motion.div key={turn.id} className="aikit-turn" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-                      <div className="aikit-user-message"><span>{turn.prompt}</span></div>
-                      <div className="aikit-assistant-row"><div className="aikit-assistant-avatar"><Bot size={16} /></div>
-                        <div className="aikit-assistant-content">
-                          <div className="aikit-assistant-meta"><strong>AI 助手</strong><span>·</span><span>{turnPhase === "done" ? models.find((item) => item.id === turn.model)?.name : "正在生成"}</span></div>
-                          {turnPhase === "researching" ? <div className="aikit-status"><AiStatus state="researching" detail="正在整理问题" elapsed={elapsed} /></div>
-                            : turnPhase === "writing" ? <div className="aikit-status"><AiStatus state="writing" detail="组织回答" elapsed={elapsed} /></div>
-                              : <div className="aikit-answer"><StreamingResponse key={turn.id} text={turn.reply} status={turnPhase === "done" ? "done" : "streaming"} actions onRetry={() => submit(turn.prompt)} /></div>}
+        <div ref={conversationRef} className="aikit-conversation">
+          <div ref={conversationContentRef} className="aikit-conversation-content">
+            <AnimatePresence mode="wait">
+              {turns.length === 0 ? (
+                <motion.div key="welcome" className="aikit-welcome" initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}>
+                  <div className="aikit-orb"><AudioLines size={24} strokeWidth={1.5} /></div>
+                  <h2>今天想一起做点什么？</h2>
+                  <p>试试这些问题，或直接输入你的想法。</p>
+                  <div className="aikit-suggestions" aria-label="推荐问题">
+                    {suggestions.map(({ icon: Icon, label, prompt: suggestion }) => (
+                      <button key={label} type="button" className="aikit-suggestion" onClick={() => submit(suggestion)}>
+                        <Icon size={15} strokeWidth={1.8} /><span>{label}</span><ArrowUpRight size={13} className="aikit-suggestion-arrow" />
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div key="conversation" className="aikit-turn-list" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+                  {turns.map((turn) => {
+                    const { phase } = turn
+                    const retry = () => submit(turn.prompt, turn.mode)
+                    const modelName = models.find((item) => item.id === turn.model)?.name
+                    return (
+                      <motion.div key={turn.id} className="aikit-turn" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+                        <div className="aikit-user-message"><span>{turn.prompt}</span></div>
+                        <div className="aikit-assistant-row"><div className="aikit-assistant-avatar" aria-hidden="true" />
+                          <div className="aikit-assistant-content">
+                            <div className="aikit-assistant-meta">
+                              <strong>AI 助手</strong>
+                              <span aria-hidden="true">·</span>
+                              <span>{modelName}</span>
+                              {phase === "streaming" && <span role="status">正在输出</span>}
+                              {phase === "stopped" && <span role="status">已停止</span>}
+                            </div>
+                            {isPreparing(phase) ? (
+                              <div className="aikit-status">
+                                <AiStatus state={phase} label={preparation[phase].label} detail={preparation[phase].detail} />
+                              </div>
+                            ) : turn.reply ? (
+                              <div className="aikit-answer">
+                                <StreamingResponse
+                                  text={turn.reply}
+                                  status={phase}
+                                  speed={16}
+                                  onComplete={() => finish(turn.id)}
+                                  onRetry={retry}
+                                />
+                              </div>
+                            ) : (
+                              <button className="aikit-retry" type="button" onClick={retry} disabled={generating}>
+                                <RotateCcw size={14} aria-hidden="true" /> 重试
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </motion.div>
-                  )
-                })}
-              </motion.div>
-            )}
-          </AnimatePresence>
+                      </motion.div>
+                    )
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
 
         <footer className="aikit-compose">
-          <div className="aikit-compose-tools"><span className="aikit-compose-label">模型</span><ModelPicker className="aikit-model-picker" models={models} value={model} onChange={setModel} /></div>
+          <div className="aikit-compose-tools">
+            <span className="aikit-compose-label">模型</span>
+            <ModelPicker className="aikit-model-picker" models={models} value={model} onChange={setModel} />
+            <fieldset className="aikit-reply-modes">
+              <legend className="sr-only">回复方式</legend>
+              {replyModes.map(({ id, label }) => (
+                <label key={id}>
+                  <input className="sr-only" type="radio" name={modeGroup} value={id} checked={mode === id} onChange={() => setMode(id)} />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </fieldset>
+          </div>
           <PromptBox
             value={draft}
             onValueChange={setDraft}
-            onSubmit={(value) => submit(value)}
+            onSubmit={(value, effort) => submit(value, effort.id === "thinking" ? "thinking" : mode)}
             onStop={stop}
-            status={phase === "researching" || phase === "writing" || phase === "responding" ? "streaming" : "idle"}
+            status={generating ? "streaming" : "idle"}
+            efforts={promptEfforts[mode]}
             placeholder="问点什么，或描述你正在思考的事…"
-            hint={<span>AI 生成内容仅供参考</span>}
+            hint={<span>{mode === "auto" ? "长按发送可先思考" : "AI 生成内容仅供参考"}</span>}
             inputProps={{ "aria-label": "输入你的问题" }}
             actions={<span className="aikit-shortcut">按 <kbd>Enter</kbd> 发送</span>}
           />

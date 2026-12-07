@@ -13,15 +13,15 @@ const MAX_CHUNK = 3
 const CATCH_UP = 16
 const SENTENCE_PAUSE_MS = 240
 const CLAUSE_PAUSE_MS = 90
-const SHARPEN_MS = 260
-const DEVELOP_MS = 520
+const SHARPEN_MS = 180
+const DEVELOP_MS = 180
 const GLIDE_MS = 180
 const STAGGER_MS = 16
 const MAX_STAGGER_MS = 60
 const COPIED_MS = 1600
 
-const POP: Transition = { type: 'spring', duration: 0.4, bounce: 0.45 }
-const SWAP: Transition = { type: 'spring', duration: 0.35, bounce: 0.2 }
+const POP: Transition = { duration: 0.2, ease: 'easeOut' }
+const SWAP: Transition = { duration: 0.2, ease: 'easeOut' }
 const INSTANT: Transition = { duration: 0 }
 
 const rowVariants: Variants = {
@@ -198,12 +198,15 @@ function parseInline(src: string, final: boolean): Inline[] {
     return out
 }
 
-// only whole words show while streaming, so a word never appears half-typed
+// Group Han characters separately so Chinese prose streams even without spaces.
+const textSegments = (text: string) => text.match(/\p{Script=Han}{1,2}|[^\p{Script=Han}\s]+|\s+/gu) ?? []
+
 function wordEnds(text: string, final: boolean) {
     const ends: number[] = []
-    for (const match of text.matchAll(/\S+/g)) {
-        const end = match.index + match[0].length
-        if (end < text.length || final) {
+    let end = 0
+    for (const segment of textSegments(text)) {
+        end += segment.length
+        if (segment.trim() && (end < text.length || final)) {
             ends.push(end)
         }
     }
@@ -255,10 +258,7 @@ function renderInline(nodes: Inline[], ctx: Ctx): React.ReactNode[] {
     return nodes.flatMap((node): React.ReactNode[] => {
         const key = ctx.i
         if (node.type === 'text') {
-            return node.text.split(/(\s+)/).map((token, t) => {
-                if (!token) {
-                    return null
-                }
+            return textSegments(node.text).map((token, t) => {
                 if (/^\s+$/.test(token)) {
                     return token.includes('\n') ? <br key={`b${key}-${t}`} /> : token
                 }
@@ -435,6 +435,8 @@ export type StreamingResponseProps = Omit<React.ComponentProps<'div'>, 'children
     onFeedback?: (feedback: StreamingResponseFeedback) => void
     onRetry?: () => void
     onCopy?: (text: string) => void
+    /** For a complete response supplied up front, called after all text has been revealed. */
+    onComplete?: () => void
 }
 
 function StreamingResponse({
@@ -447,11 +449,13 @@ function StreamingResponse({
     onFeedback,
     onRetry,
     onCopy,
+    onComplete,
     className,
     ...props
 }: StreamingResponseProps) {
     const reduced = !!useReducedMotion()
     const streaming = status === 'streaming'
+    const fullText = !streaming || onComplete !== undefined
 
     // text that is already there on mount, like history, shows at once without animating
     const [initial] = useState(() => (status === 'streaming' ? 0 : text.length))
@@ -470,7 +474,7 @@ function StreamingResponse({
         if (status === 'stopped') {
             return
         }
-        const ends = wordEnds(text, !streaming)
+        const ends = wordEnds(text, fullText)
         let frame = 0
         let last = performance.now()
         const tick = (now: number) => {
@@ -491,12 +495,12 @@ function StreamingResponse({
                 const chunk = 1 + Math.floor(Math.random() * MAX_CHUNK) + Math.floor(backlog / CATCH_UP)
                 count.current = Math.min(ends.length, count.current + chunk)
                 const tail = text[ends[count.current - 1] - 1]
-                const pause = /[.!?]/.test(tail) ? SENTENCE_PAUSE_MS : /[,;:]/.test(tail) ? CLAUSE_PAUSE_MS : 0
+                const pause = /[.!?。！？]/.test(tail) ? SENTENCE_PAUSE_MS : /[,;:，；：]/.test(tail) ? CLAUSE_PAUSE_MS : 0
                 const gap = ((chunk * 1000) / Math.max(speed, 1)) * (0.5 + Math.random())
                 wait.current += (gap + pause) / (1 + backlog / CATCH_UP)
             }
             // a finished answer ending in whitespace still counts as fully shown
-            const end = !streaming && count.current >= ends.length ? text.length : (ends[count.current - 1] ?? 0)
+            const end = fullText && count.current >= ends.length ? text.length : (ends[count.current - 1] ?? 0)
             seen.current = text.slice(0, end)
             setShown(end)
             if (count.current < ends.length) {
@@ -505,7 +509,13 @@ function StreamingResponse({
         }
         frame = requestAnimationFrame(tick)
         return () => cancelAnimationFrame(frame)
-    }, [text, status, streaming, speed, reduced])
+    }, [text, status, fullText, speed, reduced])
+
+    useEffect(() => {
+        if (streaming && shown === text.length && seen.current === text) {
+            onComplete?.()
+        }
+    }, [streaming, shown, text, onComplete])
 
     const visible = text.slice(0, shown)
     const settled = status === 'stopped' || (!streaming && shown >= text.length)
@@ -580,7 +590,7 @@ function StreamingResponse({
                                         className="grid place-items-center"
                                         initial={spins && !reduced ? { rotate: 0 } : false}
                                         animate={{ rotate: -360 }}
-                                        transition={{ type: 'spring', duration: 0.7, bounce: 0.2 }}
+                                        transition={SWAP}
                                     >
                                         <RotateCcw className="size-4" />
                                     </motion.span>

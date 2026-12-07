@@ -559,7 +559,7 @@ function PromptBox({
                         type="button"
                         data-slot="prompt-box-button"
                         disabled={!ready}
-                        aria-label={streaming ? 'Stop' : 'Send, hold to think harder'}
+                        aria-label={streaming ? 'Stop' : top > 0 ? 'Send, hold to think harder' : 'Send'}
                         style={{ scale: squeeze }}
                         // keeps focus in the textarea, so a press doesn't blur it and drop the charge
                         onMouseDown={(event) => event.preventDefault()}

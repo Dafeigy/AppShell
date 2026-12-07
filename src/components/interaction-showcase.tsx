@@ -62,8 +62,6 @@ export function InteractionShowcase() {
             </SheetContent>
           </Sheet>
 
-          <Button variant="outline" onClick={() => toast.success("操作成功", { description: "这是一条右下角弹出的 Toast 提示。" })}>Toast</Button>
-
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger render={<Button variant="outline" />}>Dialog</DialogTrigger>
             <DialogContent className="demo-dialog-content">
@@ -89,6 +87,35 @@ export function InteractionShowcase() {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+        </ButtonGroup>
+      </div>
+
+      <div className="interaction-card">
+        <div className="interaction-card-copy">
+          <h2>Toast</h2>
+          <p>选择一种 rareui Toast 样式，预览右下角的反馈提示。</p>
+        </div>
+        <ButtonGroup className="interaction-button-group" aria-label="Toast 样式示例">
+          <Button variant="outline" onClick={() => toast.success("操作成功", { description: "更改已成功保存。" })}>Success</Button>
+          <Button variant="outline" onClick={() => toast.error("操作失败", { description: "请检查后重试。" })}>Error</Button>
+          <Button variant="outline" onClick={() => toast.warning("请注意", { description: "此操作可能影响现有数据。" })}>Warning</Button>
+          <Button variant="outline" onClick={() => toast.info("提示信息", { description: "这里是一条补充说明。" })}>Info</Button>
+          <Button variant="outline" onClick={() => toast.promise(
+            new Promise<string>((resolve) => window.setTimeout(() => resolve("准备就绪"), 1200)),
+            {
+              loading: "正在处理…",
+              success: (result) => result,
+              error: "处理失败",
+            },
+            { description: "Promise 状态会在完成后自动更新。" },
+          )}>Promise</Button>
+          <Button variant="outline" onClick={() => toast("项目已删除", {
+            description: "该项目已移至回收站。",
+            action: {
+              label: "撤销",
+              onClick: () => toast.success("已撤销", { description: "项目已恢复。" }),
+            },
+          })}>Undo</Button>
         </ButtonGroup>
       </div>
     </div>

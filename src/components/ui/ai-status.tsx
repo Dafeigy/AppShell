@@ -34,6 +34,8 @@ const WAVE_PATH = 'M3 19C4.11 16.3 5.06 16.3 6.17 19C7.27 21.7 8.22 21.7 9.33 19
 const WAVE_X = [3, 3.05, 3.18, 3.42, 3.78, 4.42, 5.26, 5.83, 6.29, 6.84, 7.76, 8.67, 9.22, 9.68, 10.25, 11.09, 11.72, 12.09, 12.33, 12.46, 12.5]
 const WAVE_Y = [19, 18.88, 18.58, 18.1, 17.51, 17, 17.36, 18.25, 19.29, 20.33, 21.02, 20.32, 19.27, 18.24, 17.35, 17, 17.52, 18.11, 18.6, 18.9, 19]
 const WAVE_PROGRESS = [0, 0.007, 0.028, 0.061, 0.104, 0.156, 0.216, 0.282, 0.352, 0.425, 0.5, 0.575, 0.648, 0.718, 0.784, 0.844, 0.896, 0.939, 0.972, 0.993, 1]
+const WAVE_END_X = WAVE_X[WAVE_X.length - 1]
+const WAVE_END_Y = WAVE_Y[WAVE_Y.length - 1]
 const DRAW_END = 0.7
 const HOLD_END = 0.85
 const SCRIBBLE: Transition = {
@@ -44,8 +46,7 @@ const SCRIBBLE: Transition = {
 }
 const TWINKLE_PATH = 'M18 2Q18.4 4.6 21 5Q18.4 5.4 18 8Q17.6 5.4 15 5Q17.6 4.6 18 2Z'
 
-const SWAP: Transition = { type: 'spring', duration: 0.5, bounce: 0.15 }
-const ICON: Transition = { type: 'spring', duration: 0.55, bounce: 0.35 }
+const SWAP: Transition = { duration: 0.2, ease: 'easeOut' }
 const INSTANT: Transition = { duration: 0 }
 
 const swapVariants: Variants = {
@@ -72,7 +73,7 @@ const STROKE = {
 
 const LOOP = { repeat: Infinity, ease: 'easeInOut' } as const
 
-const isBuiltIn = (state: string): state is AiStatusState => Object.hasOwn(DEFAULT_STATES, state)
+const isBuiltIn = (state: string): state is AiStatusState => Object.prototype.hasOwnProperty.call(DEFAULT_STATES, state)
 
 const titleCase = (state: string) => state.charAt(0).toUpperCase() + state.slice(1)
 
@@ -156,7 +157,7 @@ function AiStatus({
                         initial="enter"
                         animate="center"
                         exit="exit"
-                        transition={reduced ? INSTANT : ICON}
+                        transition={swap}
                         className="flex items-center justify-center"
                     >
                         {icon ?? config.icon ?? <AiStatusIcon state={state} />}
@@ -164,7 +165,7 @@ function AiStatus({
                 </AnimatePresence>
             </span>
 
-            {/* the row springs between widths, so the detail and timer glide instead of jumping */}
+            {/* Animate width changes so the detail and timer don't jump. */}
             <motion.div
                 className="relative overflow-x-clip"
                 initial={false}
@@ -303,8 +304,8 @@ function AiStatusIcon({ state }: AiStatusIconProps) {
                             initial={false}
                             animate={
                                 reduced
-                                    ? { x: WAVE_X.at(-1), y: WAVE_Y.at(-1) }
-                                    : { x: [...WAVE_X, WAVE_X.at(-1)!, WAVE_X[0]], y: [...WAVE_Y, WAVE_Y.at(-1)!, WAVE_Y[0]] }
+                                    ? { x: WAVE_END_X, y: WAVE_END_Y }
+                                    : { x: [...WAVE_X, WAVE_END_X, WAVE_X[0]], y: [...WAVE_Y, WAVE_END_Y, WAVE_Y[0]] }
                             }
                             transition={loop(SCRIBBLE)}
                         >
