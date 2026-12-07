@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useState } from "react"
 import { isTauri } from "@tauri-apps/api/core"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { MorphIcon } from "morphicons/react"
@@ -12,6 +12,7 @@ import { AIkit } from "@/pages/AIkit"
 import { Images } from "@/pages/Images"
 import { Toaster } from "@/components/ui/toast"
 import { panelLeftCloseIcon, panelLeftOpenIcon, squareIcon, squaresSubtractIcon } from "@/lib/morph-icons"
+import { updateAppSettings, type AppSettings } from "@/lib/settings-storage"
 
 const appWindow = isTauri() ? getCurrentWindow() : null
 const iconSpring = { stiffness: 625, damping: 50 }
@@ -23,12 +24,19 @@ const navigationGroups = [
 
 type Page = (typeof navigationGroups)[number]["items"][number]["label"]
 
-export default function Home() {
+export default function Home({ initialSettings }: { initialSettings: AppSettings }) {
+  const [settingsAtStartup] = useState(initialSettings)
   const [isMaximized, setIsMaximized] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [activePage, setActivePage] = useState<Page>("首页")
-  const [darkMode, setDarkMode] = useState(false)
+  const [darkMode, setDarkMode] = useState(initialSettings.darkMode)
   const reducedMotion = useReducedMotion()
+
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty("--app-accent", settingsAtStartup.accent)
+    document.documentElement.style.setProperty("--font-sans", settingsAtStartup.font === "Geist" ? "'Geist Variable', sans-serif" : settingsAtStartup.font === "Arial" ? "Arial, sans-serif" : "system-ui, sans-serif")
+    document.documentElement.style.setProperty("--app-font-scale", String(settingsAtStartup.fontSize / 14))
+  }, [settingsAtStartup])
 
   useEffect(() => {
     if (!appWindow) return
@@ -50,6 +58,7 @@ export default function Home() {
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode)
+    updateAppSettings({ darkMode })
     return () => document.documentElement.classList.remove("dark")
   }, [darkMode])
 

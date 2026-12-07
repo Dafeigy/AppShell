@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { readAppSettings, updateAppSettings } from "@/lib/settings-storage"
 
 const navItems: BounceSidebarItem[] = [
   { label: "通用" },
@@ -48,24 +49,24 @@ function FormField({ label, children }: { label: string; children: ReactNode }) 
 
 export function Settings({ darkMode, setDarkMode }: SettingsProps) {
   const [activeNav, setActiveNav] = useState(0)
-  const [font, setFont] = useState("Geist")
-  const [fontSize, setFontSize] = useState(14)
+  const [font, setFont] = useState(() => readAppSettings().font)
+  const [fontSize, setFontSize] = useState(() => readAppSettings().fontSize)
   const [theme, setTheme] = useState(darkMode ? "深色" : "浅色")
-  const [accent, setAccent] = useState(colorOptions[0].value)
-  const [windowOpacity, setWindowOpacity] = useState(() => {
-    const saved = Number(localStorage.getItem("appshell-window-opacity"))
-    return Number.isFinite(saved) && saved >= 40 && saved <= 100 ? saved : 100
-  })
+  const [accent, setAccent] = useState(() => readAppSettings().accent)
+  const [windowOpacity, setWindowOpacity] = useState(() => readAppSettings().windowOpacity)
   const [dialog, setDialog] = useState<"model" | "usage" | null>(null)
-  const [provider, setProvider] = useState("OpenAI 兼容")
-  const [modelName, setModelName] = useState("gpt-4.1-mini")
-  const [baseUrl, setBaseUrl] = useState("https://api.openai.com/v1")
+  const [provider, setProvider] = useState(() => readAppSettings().modelProvider)
+  const [modelName, setModelName] = useState(() => readAppSettings().modelName)
+  const [baseUrl, setBaseUrl] = useState(() => readAppSettings().baseUrl)
   const [apiKey, setApiKey] = useState("")
-  const [savedModel, setSavedModel] = useState("尚未配置")
+  const [savedModel, setSavedModel] = useState(() => {
+    const saved = readAppSettings()
+    return saved.modelConfigured ? saved.modelName || "尚未配置" : "尚未配置"
+  })
   const reducedMotion = useReducedMotion()
 
   useEffect(() => {
-    localStorage.setItem("appshell-window-opacity", String(windowOpacity))
+    updateAppSettings({ windowOpacity })
     if (isTauri()) {
       void invoke("set_window_opacity", { opacity: windowOpacity }).catch((error) => {
         console.error("设置窗口透明度失败：", error)
@@ -73,24 +74,26 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
     }
   }, [windowOpacity])
 
+  useEffect(() => updateAppSettings({ font }), [font])
+  useEffect(() => updateAppSettings({ fontSize }), [fontSize])
+
   useEffect(() => {
     document.documentElement.style.setProperty("--app-accent", accent)
-    return () => document.documentElement.style.setProperty("--app-accent", colorOptions[0].value)
+    updateAppSettings({ accent })
   }, [accent])
 
   useEffect(() => {
     document.documentElement.style.setProperty("--font-sans", font === "Geist" ? "'Geist Variable', sans-serif" : font === "Arial" ? "Arial, sans-serif" : "system-ui, sans-serif")
-    return () => document.documentElement.style.setProperty("--font-sans", "'Geist Variable', sans-serif")
   }, [font])
 
   useEffect(() => {
     document.documentElement.style.setProperty("--app-font-scale", String(fontSize / 14))
-    return () => document.documentElement.style.setProperty("--app-font-scale", "1")
   }, [fontSize])
 
   const updateTheme = (next: string) => {
     setTheme(next)
     setDarkMode(next === "深色")
+    updateAppSettings({ darkMode: next === "深色" })
   }
 
   const navigateToGroup = (index: number) => setActiveNav(index)
@@ -119,7 +122,7 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
                 <div className="settings-card">
                 <div className="settings-rows">
                   <SettingRow title="字体" description="设置应用界面中使用的字体。">
-                    <SelectSetting label={font} value={font} options={["Geist", "系统默认", "Arial"]} onChange={setFont} ariaLabel="字体" />
+                    <SelectSetting label={font} value={font} options={["Geist", "系统默认", "Arial"]} onChange={(value) => setFont(value as "Geist" | "系统默认" | "Arial")} ariaLabel="字体" />
                   </SettingRow>
                   <SettingRow title="语言" description="选择应用界面显示语言。">
                     <div className="settings-static-select" aria-hidden="true"><span>简体中文</span><ChevronDown size={14} /></div>
@@ -184,14 +187,14 @@ export function Settings({ darkMode, setDarkMode }: SettingsProps) {
 
       <Dialog open={dialog === "model"} onOpenChange={(open) => { if (!open) setDialog(null) }}>
         <DialogContent className="settings-dialog">
-          <DialogHeader><DialogTitle>模型配置</DialogTitle><DialogDescription>填写服务商与连接信息。配置仅保存在当前界面中。</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>模型配置</DialogTitle><DialogDescription>服务商、模型名称与 API 地址会保存在本机；API Key 暂不写入本地缓存。</DialogDescription></DialogHeader>
           <div className="settings-form">
-            <FormField label="服务商"><SelectSetting label={provider} value={provider} options={["OpenAI 兼容", "OpenAI", "自定义服务"]} onChange={setProvider} ariaLabel="服务商" /></FormField>
+            <FormField label="服务商"><SelectSetting label={provider} value={provider} options={["OpenAI 兼容", "OpenAI", "自定义服务"]} onChange={(value) => setProvider(value as "OpenAI 兼容" | "OpenAI" | "自定义服务")} ariaLabel="服务商" /></FormField>
             <FormField label="模型名称"><Input value={modelName} onChange={(event) => setModelName(event.target.value)} placeholder="例如 gpt-4.1-mini" /></FormField>
             <FormField label="API 地址"><Input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} placeholder="https://api.example.com/v1" /></FormField>
             <FormField label="API Key"><Input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="输入 API Key" autoComplete="new-password" /></FormField>
           </div>
-          <DialogFooter><Button type="button" variant="outline" onClick={() => setDialog(null)}>取消</Button><Button type="button" onClick={() => { setSavedModel(modelName.trim() || "尚未配置"); setDialog(null) }}>保存配置</Button></DialogFooter>
+          <DialogFooter><Button type="button" variant="outline" onClick={() => setDialog(null)}>取消</Button><Button type="button" onClick={() => { const nextModel = modelName.trim(); setSavedModel(nextModel || "尚未配置"); updateAppSettings({ modelProvider: provider, modelName: nextModel, baseUrl: baseUrl.trim(), modelConfigured: true }); setDialog(null) }}>保存配置</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
